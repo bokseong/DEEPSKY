@@ -229,21 +229,28 @@ export const roleLabelMap = {
 
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
-let appCheckEnabled = false;
+// reCAPTCHA site keys are public client identifiers. The matching secret key is
+// stored only in Firebase App Check and is never included in this repository.
 const RECAPTCHA_V3_SITE_KEY = String(
-    globalThis.DEEPSKY_RECAPTCHA_V3_SITE_KEY || ""
+    globalThis.DEEPSKY_RECAPTCHA_V3_SITE_KEY || "6Leol8MsAAAAAJcS-pWEjPLZu4alKMIxiYYiDJI0"
 ).trim();
+const APP_CHECK_INSTANCE_KEY = "__deepskyAppCheckInstance";
 
 export function ensureAppCheck() {
-    if (appCheckEnabled || !RECAPTCHA_V3_SITE_KEY) return;
-    initializeAppCheck(app, {
+    // Different page modules import common.js with cache-version query strings.
+    // Keep one SDK instance per browser document so duplicate initialization
+    // cannot break Firebase Authentication.
+    if (globalThis[APP_CHECK_INSTANCE_KEY]) return globalThis[APP_CHECK_INSTANCE_KEY];
+    if (!RECAPTCHA_V3_SITE_KEY) return null;
+    const appCheck = initializeAppCheck(app, {
         provider: new ReCaptchaV3Provider(RECAPTCHA_V3_SITE_KEY),
         isTokenAutoRefreshEnabled: true
     });
-    appCheckEnabled = true;
+    globalThis[APP_CHECK_INSTANCE_KEY] = appCheck;
+    return appCheck;
 }
 
-ensureAppCheck();
+export const appCheck = ensureAppCheck();
 
 export const auth = getAuth(app);
 export const authPersistenceReady = setPersistence(auth, browserSessionPersistence)

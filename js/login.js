@@ -1,4 +1,4 @@
-import { apiRequest, auth, authPersistenceReady, safeInternalReturnTarget, signupWithReturnUrl } from "./common.js?v=20261007-return-after-login";
+import { apiRequest, auth, authPersistenceReady, safeInternalReturnTarget, signupWithReturnUrl } from "./common.js?v=20261130-app-check";
 import { signInWithEmailAndPassword, GithubAuthProvider, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const returnTarget = safeInternalReturnTarget(new URLSearchParams(location.search).get("returnTo"));

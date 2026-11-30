@@ -35,7 +35,7 @@ const pageHeroFiles = [
     "weather.html", "search.html", "notifications.html", "suggest.html",
     "mypage.html", "admin.html"
 ];
-const accessControlVersion = "20261007-return-after-login";
+const appCheckAccessControlVersion = "20261130-app-check";
 
 for (const file of htmlFiles) {
     const html = fs.readFileSync(file, "utf8");
@@ -43,7 +43,7 @@ for (const file of htmlFiles) {
     if (!html.includes("css/common.css?v=20261018-footer-link")) {
         fail(file, "공통 야간 모드 스타일의 캐시 버전이 적용되지 않았습니다.");
     }
-    if (!html.includes(`frontend-access-control.js?v=${accessControlVersion}`)) {
+    if (!html.includes(`frontend-access-control.js?v=${appCheckAccessControlVersion}`)) {
         fail(file, "공통 접근 제어 스크립트의 현재 캐시 버전이 적용되지 않았습니다.");
     }
     if (!html.includes('href="about.html#privacy"') || !html.includes('href="about.html#terms"')) {
@@ -185,6 +185,16 @@ for (const requiredPattern of [
 ]) {
     if (!requiredPattern.test(commonSource)) {
         fail(path.join(root, "js", "common.js"), "공유 링크 URL 보안 정책이 누락되었습니다.");
+    }
+}
+for (const requiredPattern of [
+    /ReCaptchaV3Provider/,
+    /6Leol8MsAAAAAJcS-pWEjPLZu4alKMIxiYYiDJI0/,
+    /__deepskyAppCheckInstance/,
+    /isTokenAutoRefreshEnabled:\s*true/
+]) {
+    if (!requiredPattern.test(commonSource)) {
+        fail(path.join(root, "js", "common.js"), "Firebase App Check 초기화 또는 중복 초기화 방지 로직이 누락되었습니다.");
     }
 }
 if (!/if\s*\(!forToday\)\s*return;/.test(commonSource)) {
