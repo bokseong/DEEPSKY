@@ -128,14 +128,14 @@ export async function selectAvailableApi(force = false) {
     if (apiSelectionPromise) return apiSelectionPromise;
 
     apiSelectionPromise = (async () => {
-        for (const baseUrl of selectableApiCandidates()) {
+        for (const baseUrl of (force ? API_BASE_CANDIDATES : selectableApiCandidates())) {
             if (await probeApiBaseUrl(baseUrl)) {
                 setApiBaseUrl(baseUrl);
                 apiSelectionCheckedAt = Date.now();
                 return baseUrl;
             }
         }
-        apiSelectionCheckedAt = Date.now();
+        apiSelectionCheckedAt = 0;
         throw new Error("사용 가능한 API 서버가 없습니다.");
     })();
 
@@ -395,9 +395,17 @@ export async function checkApiAvailability() {
 }
 
 function startApiStatusMonitor() {
-    checkApiAvailability();
-    window.addEventListener("online", checkApiAvailability);
-    setInterval(checkApiAvailability, 5 * 60_000);
+    if (window.__deepskyApiStatusMonitor) return;
+    window.__deepskyApiStatusMonitor = true;
+    let timer;
+    async function poll() {
+        clearTimeout(timer);
+        const healthy = await checkApiAvailability();
+        clearTimeout(timer);
+        timer = setTimeout(poll, healthy ? 5 * 60_000 : 15_000);
+    }
+    window.addEventListener("online", poll);
+    poll();
 }
 
 function normalizeNavigation() {
