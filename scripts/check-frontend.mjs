@@ -35,7 +35,7 @@ const pageHeroFiles = [
     "weather.html", "search.html", "notifications.html", "suggest.html",
     "mypage.html", "admin.html"
 ];
-const appCheckAccessControlVersion = "20261130-app-check";
+const appCheckAccessControlVersion = "20261209-app-check-enterprise";
 
 for (const file of htmlFiles) {
     const html = fs.readFileSync(file, "utf8");
@@ -188,9 +188,11 @@ for (const requiredPattern of [
     }
 }
 for (const requiredPattern of [
-    /ReCaptchaV3Provider/,
+    /ReCaptchaEnterpriseProvider/,
     /6Leol8MsAAAAAJcS-pWEjPLZu4alKMIxiYYiDJI0/,
     /__deepskyAppCheckInstance/,
+    /ensureAppCheckToken/,
+    /getToken\(appCheck\)/,
     /isTokenAutoRefreshEnabled:\s*true/
 ]) {
     if (!requiredPattern.test(commonSource)) {

@@ -1,4 +1,4 @@
-import { auth, authPersistenceReady, loginWithReturnUrl, safeInternalReturnTarget, updateCurrentProfile } from "./common.js?v=20261130-app-check";
+import { auth, authPersistenceReady, ensureAppCheckToken, loginWithReturnUrl, safeInternalReturnTarget, updateCurrentProfile } from "./common.js?v=20261209-app-check-enterprise";
 import { createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const returnTarget=safeInternalReturnTarget(new URLSearchParams(location.search).get("returnTo"));
@@ -25,6 +25,7 @@ document.getElementById("signup-form").addEventListener("submit",async e=>{
   btn.disabled=true;
   try{
     if(!await authPersistenceReady)throw new Error("세션 로그인 설정에 실패했습니다.");
+    await ensureAppCheckToken();
     const name=document.getElementById("name").value.trim();
     const email=document.getElementById("email").value.trim();
     const existingOAuthUser=auth.currentUser&&auth.currentUser.email===email;

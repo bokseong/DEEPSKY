@@ -1,5 +1,5 @@
 import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check.js";
+import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check.js";
 import { browserSessionPersistence, getAuth, onAuthStateChanged, setPersistence, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 import { normalizeLinkUrl } from "./link-policy.js";
 
@@ -231,19 +231,20 @@ export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 // reCAPTCHA site keys are public client identifiers. The matching secret key is
 // stored only in Firebase App Check and is never included in this repository.
-const RECAPTCHA_V3_SITE_KEY = String(
+const RECAPTCHA_ENTERPRISE_SITE_KEY = String(
     globalThis.DEEPSKY_RECAPTCHA_V3_SITE_KEY || "6Leol8MsAAAAAJcS-pWEjPLZu4alKMIxiYYiDJI0"
 ).trim();
 const APP_CHECK_INSTANCE_KEY = "__deepskyAppCheckInstance";
+const APP_CHECK_TOKEN_PROMISE_KEY = "__deepskyAppCheckTokenPromise";
 
 export function ensureAppCheck() {
     // Different page modules import common.js with cache-version query strings.
     // Keep one SDK instance per browser document so duplicate initialization
     // cannot break Firebase Authentication.
     if (globalThis[APP_CHECK_INSTANCE_KEY]) return globalThis[APP_CHECK_INSTANCE_KEY];
-    if (!RECAPTCHA_V3_SITE_KEY) return null;
+    if (!RECAPTCHA_ENTERPRISE_SITE_KEY) return null;
     const appCheck = initializeAppCheck(app, {
-        provider: new ReCaptchaV3Provider(RECAPTCHA_V3_SITE_KEY),
+        provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_ENTERPRISE_SITE_KEY),
         isTokenAutoRefreshEnabled: true
     });
     globalThis[APP_CHECK_INSTANCE_KEY] = appCheck;
@@ -251,6 +252,22 @@ export function ensureAppCheck() {
 }
 
 export const appCheck = ensureAppCheck();
+
+export async function ensureAppCheckToken() {
+    if (!appCheck) throw new Error("Firebase App Check이 설정되지 않았습니다.");
+    if (!globalThis[APP_CHECK_TOKEN_PROMISE_KEY]) {
+        globalThis[APP_CHECK_TOKEN_PROMISE_KEY] = getToken(appCheck)
+            .then(result => {
+                if (!result?.token) throw new Error("유효한 Firebase App Check 토큰을 받지 못했습니다.");
+                return result.token;
+            })
+            .catch(error => {
+                globalThis[APP_CHECK_TOKEN_PROMISE_KEY] = null;
+                throw error;
+            });
+    }
+    return globalThis[APP_CHECK_TOKEN_PROMISE_KEY];
+}
 
 export const auth = getAuth(app);
 export const authPersistenceReady = setPersistence(auth, browserSessionPersistence)
